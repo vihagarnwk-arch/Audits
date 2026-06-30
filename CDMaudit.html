@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOC Terminal EOD Process</title>
+    <style>
+        /* BOC Dark Theme Colors */
+        :root {
+            --boc-black-bg: #0d0d0d;
+            --boc-panel-bg: #1a1a1a;
+            --boc-item-bg: #262626;
+            --boc-yellow-main: #fbad18;
+            --boc-yellow-dark: #cc8a00;
+            --boc-yellow-tint: #2b2200; 
+            --text-light: #e0e0e0;
+            --text-white: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--boc-black-bg);
+            margin: 0;
+            padding: 0;
+            color: var(--text-light);
+        }
+
+        /* Top Header with Logo */
+        .header {
+            background-color: #000000;
+            text-align: center;
+            padding: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            border-bottom: 4px solid var(--boc-yellow-main);
+        }
+        .header img {
+            max-height: 90px;
+            object-fit: contain;
+            border-radius: 4px;
+        }
+
+        /* Main Layout */
+        .container {
+            display: flex;
+            max-width: 1200px;
+            margin: 30px auto;
+            gap: 30px;
+            padding: 0 20px;
+        }
+
+        /* Left Panel - Dynamic Machine Image */
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .left-panel img {
+            width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+            border: 2px solid #333333;
+            transition: all 0.3s ease;
+        }
+
+        /* Right Panel - Interactive Menu */
+        .right-panel {
+            flex: 2;
+            background-color: var(--boc-panel-bg);
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.5);
+            border: 1px solid #333333;
+            min-height: 500px;
+        }
+
+        h2 {
+            color: var(--boc-yellow-main);
+            margin-top: 0;
+            letter-spacing: 0.5px;
+            margin-bottom: 25px;
+        }
+
+        /* View Controller (Hides/Shows Sections) */
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+
+        /* --- Home Screen Styles --- */
+        .welcome-title {
+            font-size: 28px;
+            color: var(--text-white);
+            margin-bottom: 10px;
+        }
+        .welcome-sub {
+            font-size: 16px;
+            color: #aaaaaa;
+            margin-bottom: 40px;
+        }
+        .btn-main {
+            background-color: var(--boc-yellow-main);
+            color: #000000;
+            border: none;
+            padding: 18px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            width: 100%;
+            max-width: 400px;
+            transition: 0.3s;
+            display: block;
+        }
+        .btn-main:hover {
+            background-color: #FFA500;
+            transform: translateY(-2px);
+        }
+        .btn-back {
+            background-color: #333;
+            color: var(--text-white);
+            border: 1px solid #555;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .btn-back:hover { background-color: #444; }
+
+        /* --- ATM Interactive CSS --- */
+        .breadcrumb-container {
+            background-color: #111111;
+            border-left: 4px solid var(--boc-yellow-main);
+            padding: 15px;
+            margin-bottom: 25px;
+            border-radius: 4px;
+            display: none; 
+            border: 1px solid #333333;
+        }
+        .breadcrumb-title { font-weight: bold; color: #999999; margin-bottom: 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+        .breadcrumb-path { color: var(--text-white); font-weight: bold; font-size: 15px; }
+        .menu-list { list-style: none; padding: 0; margin: 0; }
+        .menu-list li {
+            background-color: var(--boc-item-bg);
+            border: 1px solid #3a3a3a;
+            padding: 12px 20px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            font-size: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--text-light);
+        }
+        .menu-list li.topic-item { margin-bottom: 30px; background-color: #111111; border-color: #555555; }
+        .option-content { display: flex; align-items: center; gap: 15px; }
+        .prefix-box { background-color: #000000; color: var(--boc-yellow-main); border: 1px solid var(--boc-yellow-dark); min-width: 38px; height: 38px; display: flex; justify-content: center; align-items: center; border-radius: 4px; font-weight: bold; font-family: monospace; font-size: 16px; }
+        .prefix-box.big-dot { font-size: 32px; line-height: 1; color: var(--boc-yellow-main); }
+        .menu-list li.target-option { border: 2px solid var(--boc-yellow-main); background-color: var(--boc-yellow-tint); color: var(--text-white); cursor: pointer; }
+        .menu-list li.target-option:hover { background-color: #3d3002; border-color: #ffc44d; }
+        .menu-list li.target-option .prefix-box { background-color: var(--boc-yellow-main); color: #000000; }
+        .arrow-anim {
+            color: var(--boc-yellow-main); 
+            font-size: 15px;
+            font-weight: bold;
+            animation: pulse 1.5s infinite;
+            background-color: rgba(251, 173, 24, 0.15);
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+        @keyframes pulse {
+            0% { transform: translateX(0); box-shadow: 0 0 0 0 rgba(251, 173, 24, 0.4); }
+            50% { transform: translateX(-6px); box-shadow: 0 0 10px 0 rgba(251, 173, 24, 0); }
+            100% { transform: translateX(0); box-shadow: 0 0 0 0 rgba(251, 173, 24, 0); }
+        }
+
+        /* Success Box styling */
+        .success-box {
+            text-align: center;
+            padding: 40px 20px;
+            background-color: #0f2916;
+            border: 2px solid #28a745;
+            border-radius: 8px;
+            color: #85e085;
+            display: none;
+            box-shadow: 0 0 20px rgba(40, 167, 69, 0.2);
+        }
+        .success-box h1 { color: #28a745; margin-bottom: 10px; }
+        .success-box #final-path { color: var(--boc-yellow-main); font-size: 18px; background-color: #000000; padding: 15px; border-radius: 6px; margin-top: 15px; display: inline-block; }
+        .btn-restart { background-color: var(--boc-yellow-main); color: #000000; border: none; padding: 12px 30px; font-size: 16px; font-weight: bold; border-radius: 6px; cursor: pointer; margin-top: 15px; }
+
+        /* --- Path Flow CSS (Used for both CDM and ATM charts) --- */
+        .path-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .step-box {
+            background-color: #222;
+            padding: 15px;
+            margin: 5px auto;
+            width: 80%;
+            max-width: 350px;
+            border-radius: 5px;
+            border: 1px solid var(--boc-yellow-main);
+            text-align: center;
+        }
+        .step-title { font-size: 12px; color: #AAAAAA; margin-bottom: 5px; text-transform: uppercase; }
+        .step-name { font-size: 18px; font-weight: bold; color: var(--text-white); }
+        .arrow-down { font-size: 24px; color: var(--boc-yellow-main); margin: 0; text-align: center; }
+
+        @media (max-width: 768px) {
+            .container { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <img src="https://lankalaw.net/wp-content/uploads/2025/04/bank-of-ceylon-boc.jpg" alt="Bank of Ceylon Logo">
+    </div>
+
+    <div class="container">
+        
+        <div class="left-panel">
+            <img id="dynamic-machine-img" src="https://ceylontoday.lk/wp-content/uploads/2023/04/5-13.jpg" alt="BOC Terminal">
+        </div>
+
+        <div class="right-panel">
+            
+            <div id="view-home" class="view-section active">
+                <div class="welcome-title">Welcome!</div>
+                <div class="welcome-sub">What is your target here today? Please select the terminal process you want to view.</div>
+                
+                <button class="btn-main" onclick="loadATMMenu()">ATM EOD Process</button>
+                <button class="btn-main" onclick="loadCDMMenu()">CDM EOD Process</button>
+            </div>
+
+            <div id="view-atm-menu" class="view-section">
+                <h2>ATM Process Selection</h2>
+                <div class="welcome-sub">Please select the specific ATM maintenance path.</div>
+                
+                <button class="btn-main" onclick="loadATMInteractiveProcess()">ATM Journal Printout</button>
+                <button class="btn-main" onclick="showATMCashLoadingPath()">Cash Loading</button>
+                
+                <button class="btn-back" onclick="goHome()">← Back to Main Menu</button>
+            </div>
+
+            <div id="view-atm-path" class="view-section">
+                <h2>ATM Cash Loading Path</h2>
+                <div id="atm-path-content" class="path-wrapper">
+                    </div>
+                <button class="btn-back" onclick="loadATMMenu()">← Back to ATM Menu</button>
+            </div>
+
+            <div id="view-cdm-menu" class="view-section">
+                <h2>CDM Process Selection</h2>
+                <div class="welcome-sub">Please select the specific CDM maintenance path.</div>
+                
+                <button class="btn-main" onclick="showCDMPath('journal')">The Journal Printout</button>
+                <button class="btn-main" onclick="showCDMPath('cash')">Cash Loading</button>
+                
+                <button class="btn-back" onclick="goHome()">← Back to Main Menu</button>
+            </div>
+
+            <div id="view-cdm-path" class="view-section">
+                <h2 id="cdm-path-header">Path</h2>
+                <div id="cdm-path-content" class="path-wrapper">
+                    </div>
+                <button class="btn-back" onclick="loadCDMMenu()">← Back to CDM Menu</button>
+            </div>
+
+            <div id="view-atm-process" class="view-section">
+                
+                <div id="breadcrumb-box" class="breadcrumb-container">
+                    <div class="breadcrumb-title">Path Selected:</div>
+                    <div id="breadcrumb-text" class="breadcrumb-path"></div>
+                </div>
+
+                <div id="step-content">
+                    <h2 id="step-title"></h2>
+                    <ul id="menu-options" class="menu-list">
+                        </ul>
+                </div>
+
+                <div id="success-screen" class="success-box">
+                    <h1>✅ Success!</h1>
+                    <h2>You successfully completed ATM Audit Process.</h2>
+                    <p>Complete execution history:</p>
+                    <div id="final-path"></div>
+                    <br><br>
+                    <button class="btn-restart" onclick="loadATMMenu()">Finish & Return to ATM Menu</button>
+                </div>
+                
+                <button class="btn-back" id="atm-back-btn" onclick="loadATMMenu()">← Abort & Return to ATM Menu</button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- View Controller Logic ---
+        const imageEl = document.getElementById("dynamic-machine-img");
+        const atmImageURL = "https://ceylontoday.lk/wp-content/uploads/2023/04/5-13.jpg";
+        const cdmImageURL = "https://lh3.googleusercontent.com/p/AF1QipOzdxc7OV2kKmiRbDfm_-qWwpQ_o-64ZWnYftpE=s1600-h380";
+
+        function switchView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+        }
+
+        function goHome() {
+            imageEl.src = atmImageURL; // Reset to default image
+            switchView('view-home');
+        }
+
+        // --- NEW: ATM Menu Logic ---
+        function loadATMMenu() {
+            imageEl.src = atmImageURL;
+            switchView('view-atm-menu');
+        }
+
+        function showATMCashLoadingPath() {
+            switchView('view-atm-path');
+            const contentDiv = document.getElementById('atm-path-content');
+            contentDiv.innerHTML = ""; // clear previous
+
+            const steps = [
+                { title: "Step 1", name: "Supply mode" },
+                { title: "Step 2", name: "Cash Supply" },
+                { title: "Step 3", name: "Complete en-cashes" },
+                { title: "Step 4", name: "OK" },
+                { title: "Step 5", name: "Feed the cassettes according to the Cash Notes loaded to the Machine" },
+                { title: "Step 6", name: "New cash count" },
+                { title: "Step 7", name: "OK" },
+                { title: "Final Step", name: "Exit" }
+            ];
+
+            steps.forEach((step, index) => {
+                let boxHtml = `
+                    <div class="step-box">
+                        <div class="step-title">${step.title}</div>
+                        <div class="step-name">${step.name}</div>
+                    </div>
+                `;
+                contentDiv.innerHTML += boxHtml;
+                
+                // Add an arrow if it's not the last step
+                if (index < steps.length - 1) {
+                    contentDiv.innerHTML += `<div class="arrow-down">↓</div>`;
+                }
+            });
+        }
+
+
+        // --- CDM Logic ---
+        function loadCDMMenu() {
+            imageEl.src = cdmImageURL; // Swap to CDM image
+            switchView('view-cdm-menu');
+        }
+
+        function showCDMPath(type) {
+            switchView('view-cdm-path');
+            const contentDiv = document.getElementById('cdm-path-content');
+            const headerEl = document.getElementById('cdm-path-header');
+            contentDiv.innerHTML = ""; // clear previous
+
+            let steps = [];
+
+            if (type === 'journal') {
+                headerEl.innerText = "The Journal Printout Path";
+                steps = [
+                    { title: "1st Step", name: "Out of service" },
+                    { title: "2nd Step", name: "Reconcilation" },
+                    { title: "3rd Step", name: "View Counters" },
+                    { title: "4th Step", name: "Clear Counters" },
+                    { title: "5th Step", name: "Clear Retract Card" },
+                    { title: "6th Step", name: "URJB Clear Paths" },
+                    { title: "Final Step", name: "End" }
+                ];
+            } else if (type === 'cash') {
+                headerEl.innerText = "Cash Loading Path";
+                steps = [
+                    { title: "1st Step", name: "Setting" },
+                    { title: "2nd Step", name: "Replenishment" },
+                    { title: "Final Step", name: "End" }
+                ];
+            }
+
+            // Generate HTML for steps and arrows
+            steps.forEach((step, index) => {
+                let boxHtml = `
+                    <div class="step-box">
+                        <div class="step-title">${step.title}</div>
+                        <div class="step-name">${step.name}</div>
+                    </div>
+                `;
+                contentDiv.innerHTML += boxHtml;
+                
+                if (index < steps.length - 1) {
+                    contentDiv.innerHTML += `<div class="arrow-down">↓</div>`;
+                }
+            });
+        }
+
+        // --- ATM Interactive Logic (Journal path) ---
+        const processSteps = [
+            {
+                title: "You're going to complete cash EOD. Select the entry mode.",
+                options: ["Main Menu", "Supply Mode", "ATM Status List", "SVR Manager", "Enter DES keys", "Change EPP PSD", "Power Off/Re-set", "ATTN message", "Switch Moniter", "More", "Cancel"],
+                prefixes: [".", "1", "2", "3", "4", "5", "6", "7", "8", "95", "96"],
+                targetIndex: 1, 
+                selectedName: "Supply Mode"
+            },
+            {
+                title: "Step 2: Select execution diagnostic counters.",
+                options: ["Supply Mode", "Dispense Test", "DPLY/PRT Counters", "Display/PRT Keys", "Clear Card Return", "Clear Bills", "Cash Supply", "Reset Devices", "ATM Device Test", "More", "Cancel"],
+                prefixes: [".", "1", "2", "3", "4", "5", "6", "7", "8", "95", "96"],
+                targetIndex: 2, 
+                selectedName: "DPLY/PRT Counters"
+            },
+            {
+                title: "Step 3: Select preferred destination option.",
+                options: ["DPLY/PRT Counters", "View", "Print", "Exit", "Logoff", "Cancel"],
+                prefixes: [".", "1", "2", "98", "99", "96"],
+                targetIndex: 2, 
+                selectedName: "Print"
+            },
+            {
+                title: "Step 4: Select targeted journal type.",
+                options: ["Printer Selection", "Consumer", "E Journal", "Exit", "Logout", "Cancel"],
+                prefixes: [".", "1", "2", "98", "99", "96"],
+                targetIndex: 1, 
+                selectedName: "Consumer"
+            },
+            {
+                title: "Step 5: Conclude operation and exit tracking.",
+                options: ["Consumer", "Complete Exchange", "ADD Cash", "Exit", "Logoff", "Cancel"],
+                prefixes: [".", "1", "2", "98", "99", "96"],
+                targetIndex: 3, 
+                selectedName: "Exit"
+            }
+        ];
+
+        let currentStep = 0;
+        let selectedPath = [];
+
+        function loadATMInteractiveProcess() {
+            currentStep = 0;
+            selectedPath = [];
+            
+            document.getElementById("success-screen").style.display = "none";
+            document.getElementById("step-content").style.display = "block";
+            document.getElementById("atm-back-btn").style.display = "inline-block";
+            
+            switchView('view-atm-process');
+            renderStep();
+        }
+
+        function renderStep() {
+            const stepData = processSteps[currentStep];
+            document.getElementById("step-title").innerText = stepData.title;
+
+            const menuHtml = document.getElementById("menu-options");
+            menuHtml.innerHTML = ""; 
+
+            stepData.options.forEach((opt, index) => {
+                const li = document.createElement("li");
+                const prefix = stepData.prefixes[index];
+                
+                const isDot = (prefix === ".");
+                
+                let liClass = "";
+                if (isDot) liClass += "topic-item";
+                if (index === stepData.targetIndex) {
+                    liClass += liClass ? " target-option" : "target-option";
+                }
+                li.className = liClass;
+
+                const prefixClass = isDot ? "prefix-box big-dot" : "prefix-box";
+
+                let innerContent = `
+                    <div class="option-content">
+                        <span class="${prefixClass}">${prefix}</span>
+                        <span><strong>${opt}</strong></span>
+                    </div>
+                `;
+
+                if (index === stepData.targetIndex) {
+                    li.setAttribute("onclick", "nextStep()");
+                    innerContent += `<span class="arrow-anim">← Select to Advance</span>`;
+                }
+                
+                li.innerHTML = innerContent;
+                menuHtml.appendChild(li);
+            });
+
+            const breadcrumbBox = document.getElementById("breadcrumb-box");
+            if (currentStep > 0) {
+                breadcrumbBox.style.display = "block";
+                document.getElementById("breadcrumb-text").innerText = selectedPath.join("  ➔  ");
+            } else {
+                breadcrumbBox.style.display = "none";
+            }
+        }
+
+        function nextStep() {
+            selectedPath.push(processSteps[currentStep].selectedName);
+            currentStep++;
+
+            if (currentStep >= processSteps.length) {
+                showSuccess();
+            } else {
+                renderStep();
+            }
+        }
+
+        function showSuccess() {
+            document.getElementById("step-content").style.display = "none";
+            document.getElementById("breadcrumb-box").style.display = "none";
+            document.getElementById("atm-back-btn").style.display = "none";
+            
+            document.getElementById("success-screen").style.display = "block";
+            document.getElementById("final-path").innerText = selectedPath.join("  ➔  ");
+        }
+    </script>
+</body>
+</html>
